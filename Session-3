@@ -1,0 +1,331 @@
+### AWS WAF ###
+
+What is AWS WAF?
+AWS WAF (Web Application Firewall) is a security service that protects your web applications from:
+
+
+1.Bots and scrapers
+
+2.High request rates (rate limiting, DDoS)
+
+3.IPs or countries you want to block
+
+Think of it as a security guard standing in front of your CloudFront, ALB, API Gateway, or App Runner, deciding who gets in — and who gets blocked.
+
+🔧 What Can You Do With AWS WAF?
+Feature	Description
+Block IPs	Based on country, address, or range
+Allow only specific traffic	Whitelist paths or IPs
+Rate limiting	Block IPs sending too many requests
+Detect/Block bots	With Bot Control
+
+## Where You Attach WAF
+You can attach a Web ACL (Access Control List) to:
+
+CloudFront
+
+Application Load Balancer (ALB)
+
+API Gateway
+
+
+1.What is IP Block in AWS WAF?
+An IP Block in AWS WAF means:
+
+“If a request comes from a specific IP address (or range), block it before it reaches your app.”
+
+You define the IP(s), and AWS WAF drops those requests immediately.
+
+
+
+
+2. What Is a Rate Limit?
+Rate limiting means restricting how many times something can happen over a specific time.
+
+In AWS WAF:
+
+A Rate Limit is the maximum number of requests allowed from a single IP address in a 5-minute window.
+
+Example
+If you set:
+
+Rate limit = 100
+That means:
+
+Any single IP address can send up to 100 requests every 5 minutes.
+
+If an IP sends more than 100, AWS WAF can block or count that IP’s requests.
+
+ Real Use Case
+Use Case	Why Use Rate Limit?
+Protect API	Prevent abuse from automated scripts
+Login page	Stop brute-force password attacks
+DDOS protection	Limit traffic from a single attacker
+
+
+
+==>Rate limit
+
+for i in {1..150}; do curl -s http://alb-1935474316.us-east-1.elb.amazonaws.com/ > /dev/null; done
+  
+                                    (or)
+
+for i in {1..150}; do    code=$(curl -o /dev/null -s -w "%{http_code}" http://alb-1935474316.us-east-1.elb.amazonaws.com/);   echo "Request $i: HTTP $code"; done
+
+
+3. ======> "Bot Attack"
+A bot is just a program (software) that automatically visits websites or does things on the internet — like a robot.
+
+How AWS WAF Bot Control Helps
+Bot Control is a security filter inside AWS WAF that:
+
+Watches every user/request coming to your website
+
+Checks if it’s a human or bot
+
+Labels it:
+
+Good bot → allow it (like Google)
+
+Bad bot → block it
+
+Unknown bot → you decide (count/block)
+
+Example You Can Relate To
+You have a login page:
+
+
+https://myapp.com/login
+A hacker runs a script (bot) that:
+
+Tries to log in 5000 times with different passwords
+
+Tries 50 times every minute
+
+👉 AWS WAF Bot Control can detect that this is a bot, not a real human, and block it automatically.
+
+
+
+####  AWS Waf vs Sg ####
+
+| Feature           | **Security Group (SG)**                                  | **AWS WAF (Web Application Firewall)**                            |
+| ----------------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| 🔍 Level          | **Network-level** firewall                               | **Application-level** firewall                                    |
+| 🛡️ Purpose       | Controls **who can connect** to EC2 (IP, port, protocol) | Controls **what type of HTTP requests** reach your app            |
+| 🚪 Works On       | EC2, ALB, RDS, Lambda (VPC)                              | CloudFront, ALB, API Gateway, App Runner                          |
+| 📦 Filters        | IP, port, protocol (e.g. SSH, HTTP)                      | HTTP method, URL, headers, query, bots, rate limits               |
+| ⏱ When It Applies | **Before** a connection is made (TCP/UDP layer)          | **After** connection is made but **before** request hits your app |
+| 🔐 Example Rule   | Allow port 80 from 0.0.0.0/0                             | Block  IP sending 100+ requests in 5 min          |
+| ⚙️ Stateful?      | ✅ Yes                                                    | ✅ Yes (remembers connections)                                     |
+| 💵 Cost           | Free (included with EC2, ALB, etc.)                      | Charged per rule and request                                      |
+
+
+AWS Shield: DDoS Protection Service
+AWS Shield protects your AWS resources from DDoS (Distributed Denial of Service) attacks — which try to overwhelm your application/network and make it unavailable to real users.
+
+
+==== AWS shield ====
+
+ What AWS Shield Actually Does
+1. Monitors all incoming traffic
+AWS Shield inspects network traffic in real-time.
+
+Uses machine learning, anomaly detection, and AWS threat intelligence to identify attack patterns.
+
+It sits at the AWS edge network (like CloudFront, Global Accelerator).
+
+
+
+################## Guard duty ###############################
+
+
+What is Amazon GuardDuty?
+Amazon GuardDuty is a threat detection service from AWS.
+It helps you monitor and protect your AWS environment from malicious activity or unauthorized access.
+
+ Simple Example:
+Imagine you have EC2 instances, S3 buckets, or IAM users in AWS.
+You want to know if:
+
+Someone is trying to hack your EC2
+
+An attacker is using your AWS account
+
+A user is doing unusual things
+
+Malware is talking to hacker servers
+
+GuardDuty watches all that for you — automatically.
+
+ What Does GuardDuty Do?
+It looks at:
+
+Source	What It Checks
+VPC Flow Logs	Who's connecting to/from your EC2
+CloudTrail Logs	What actions users or hackers are taking in your AWS account
+DNS Logs	What websites/domains your resources are accessing
+
+Then it uses:
+
+Threat Intelligence (known hacker IPs/domains)
+
+Machine Learning (to spot unusual behavior)
+
+
+
+
+aws guardduty create-sample-findings \
+  --detector-id fecbdd31ad5699b66b9d8e5ac7803ad1 \
+  --finding-types '["Recon:EC2/Portscan","Backdoor:EC2/C&CActivity.B"]'
+
+Ex;
+sudo dnf install -y nmap
+
+nmap -Pn -p 20-443 scanme.nmap.org
+
+
+
+Backdoor:EC2/C&CActivity.B
+This finding means "Your EC2 instance may be infected and is talking to a hacker-controlled server."
+
+====> Easy Breakdown
+Term	Meaning
+Backdoor	A hidden way for attackers to control your EC2 — like a secret door
+EC2	The instance in your AWS environment that's behaving suspiciously
+C&C or C2	“Command & Control” server — the hacker’s control center
+Activity.B	A specific detection pattern (version “B”) used by GuardDuty to classify the behavior
+
+=====> What GuardDuty Detected """"""
+This finding happens when GuardDuty sees your EC2 trying to communicate with an IP/domain that is known to be used by hackers (based on AWS threat intelligence).
+
+Typical signs:
+
+Your EC2 is reaching out to a malicious domain/IP
+
+The behavior matches patterns of malware, botnets, or trojans
+
+Possibly using weird ports, or unusual traffic patterns
+
+
+"""""Why It’s Dangerous (High Severity)""""
+
+
+"""Risk	Example """"
+ Remote control	Hacker can send commands to your EC2
+Data theft	Sensitive data could be exfiltrated
+ Use in attacks	Your EC2 might be used to attack other systems (DDoS, spam, etc.)
+
+""" Example Scenario """"
+Let’s say an attacker uploads malware to your EC2 (e.g., via a vulnerable app). That malware:
+
+Connects to malicious-command.com every few minutes
+
+Waits for instructions like “download ransomware” or “scan internal IPs”
+
+GuardDuty detects this and gives you:
+
+Backdoor:EC2/C&CActivity.B
+
+""""What You Should Do (If Real)""""
+Action	Reason
+Stop or isolate EC2	Prevent damage or data theft
+Investigate logs	Use VPC Flow Logs, CloudTrail, and SSM
+Rebuild EC2 from clean AMI	Ensure it’s not still infected
+Audit IAM, Security Groups	See how it got compromised
+Notify security team	Treat it as a serious incident
+
+
+
+
+=============================  Inspector =============================================================
+
+What is Amazon Inspector?
+
+Amazon Inspector is a security service from AWS that automatically scans your EC2 instances and container images to find vulnerabilities.
+
+Think of it like a security scanner that checks:
+
+Are there known bugs or weaknesses in your system?
+
+Are your software packages up to date?
+
+Is your EC2 or Docker container using unsafe software?
+
+====> What Does AWS Inspector Check?
+
+Resource	What It Scans
+EC2 Instances	Operating system, installed packages (e.g., outdated OpenSSL, Apache)
+ECR Container Images	Scans images for known CVEs (vulnerabilities)
+Lambda (in preview)	Checks for known issues in Lambda code
+
+Example:
+
+Let’s say your EC2 is running Ubuntu and has an old version of OpenSSH.
+
+Inspector will give you a finding like:
+
+CVE-2021-1234 found — OpenSSH 7.2 is outdated — Severity: High
+
+That tells you to update OpenSSH to stay safe.
+
+⚙️ How It Works
+You enable Inspector from the AWS Console.
+
+It uses the SSM Agent on EC2 to collect software inventory.
+
+It checks the software against CVE databases.
+
+It shows findings in the Inspector dashboard.
+
+🔧 For ECR (container images), it scans them automatically on push or on schedule.
+
+What It Helps You Do
+How Inspector Helps
+Find outdated software	Scans EC2 and containers
+Fix high-severity CVEs	Shows risk level and patch needed
+Continuous scanning	Re-scans EC2 when software changes
+Stay compliant	Helps meet security & audit requirements (e.g., CIS, PCI)
+
+
+Install a Known Vulnerable Package
+
+Example:
+
+=====> ulnerable Package: urllib3==1.24.2
+sudo dnf install -y python3-pip
+pip3 install urllib3==1.24.2
+Wait 10–15 mins → Inspector will flag the CVE
+
+After Testing: Fix It
+# Python
+pip3 install --upgrade urllib3
+
+
+
+✅ Alternative Option: Test Container Scans (ECR)
+Push a Docker image with outdated software to Amazon ECR:
+
+Dockerfile
+
+FROM ubuntu:16.04
+RUN apt update && apt install -y openssh-server=1:7.2p2-4ubuntu2.10
+
+Then push to ECR and wait for Inspector to scan.
+
+
+
+
+| Feature            | 🛠️ **Amazon Inspector**                         | 🛡️ **Amazon GuardDuty**                             |
+| ------------------ | ------------------------------------------------ | ---------------------------------------------------- |
+| 🎯 Purpose         | Find **vulnerabilities (CVEs)** in your software | Detect **real-time threats** and **attack behavior** |
+| 🧪 Detects         | Unpatched software, known bugs                   | Malware traffic, brute force, port scans             |
+| 🔁 Type of check   | Static scan (vulnerability scan)                 | Dynamic monitoring (live behavior)                   |
+| 🔧 Requires agent? | ✅ Yes (SSM Agent on EC2)                         | ❌ No                                                 |
+| 🔄 Scans           | EC2 and ECR (containers)                         | EC2, IAM, S3, Lambda, CloudTrail, VPC logs           |
+| ⏱️ Frequency       | On schedule or image push                        | Real-time, continuous                                |
+| 📋 Example alert   | “EC2 has CVE-2023-1234 (Apache bug)”             | “EC2 is contacting a hacker server (C2)”             |
+| 📩 Output format   | List of CVEs with severity                       | Findings with threat type and action                 |
+| 💰 Cost            | Per scan (based on EC2/ECR usage)                | Based on log data processed                          |
+
+Note: Malware traffic Your EC2 is communicating with hacker/malware servers
+
